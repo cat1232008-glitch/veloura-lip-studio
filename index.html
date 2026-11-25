@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELOURA｜個人專屬 AI 唇色分析與口紅推薦</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo-mark.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Editorial Navigation -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand-lockup" aria-label="VELOURA 首頁">
+        <img id="nav-logo-img" src="assets/logo-mark.jpg" alt="VELOURA Logo" class="brand-logo-img" onerror="this.style.display='none'; document.getElementById('nav-logo-fallback').style.display='flex';" />
+        <span id="nav-logo-fallback" class="brand-logo-fallback" style="display:none;">V</span>
+        <div class="brand-text">
+          <span class="brand-name">VELOURA</span>
+          <span class="brand-sub">LIP SHADE ATELIER</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="主導覽">
+        <a href="#analyzer" class="nav-link">AI 唇色分析</a>
+        <a href="#catalog" class="nav-link">色號圖鑑</a>
+        <a href="#studio-admin" class="nav-link">色號管理室</a>
+        <a href="#color-guide" class="nav-link">色彩美學</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="open-bag-btn" class="bag-pill" aria-label="查看我的化妝包">
+          <span>我的化妝包</span>
+          <span id="bag-count" class="bag-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">AI PERSONAL COLOR &amp; LIP ATELIER</p>
+          <h1>找出襯托你氣色的<br /><em>那一抹命定唇色</em></h1>
+          <p class="hero-lead">
+            透過臉孔偵測或上傳五官照片，即時分析你的膚色冷暖調、明度與五官對比度，
+            為女性與所有熱愛打扮的人，精準推薦最適合的口紅色號並提供即時虛擬試色。
+          </p>
+          <div class="hero-cta-row">
+            <a href="#analyzer" class="btn btn-primary" id="hero-start-btn">立即測出命定色號</a>
+            <a href="#catalog" class="btn btn-outline">瀏覽精選色號庫</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong>478 點</strong>
+              <span>臉部五官特徵定位</span>
+            </div>
+            <div class="metric-item">
+              <strong>CIE L*a*b*</strong>
+              <span>膚色冷暖調科學運算</span>
+            </div>
+            <div class="metric-item">
+              <strong>即時試唇</strong>
+              <span>質地與濃淡動態預覽</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="editorial-frame">
+            <img id="hero-brand-art" src="assets/logo-full.jpg" alt="VELOURA 品牌主視覺" class="hero-logo-card" onerror="this.style.display='none'; document.getElementById('hero-art-fallback').style.display='flex';" />
+            <div id="hero-art-fallback" class="hero-art-fallback" style="display:none;">
+              <span class="fallback-serif">VELOURA</span>
+              <span class="fallback-tag">Curated for Your Undertone</span>
+            </div>
+            <div class="floating-swatch-strip" aria-hidden="true">
+              <span class="swatch-dot" style="background:#A64B4B;" title="Rosewood Muse"></span>
+              <span class="swatch-dot" style="background:#C26B5A;" title="Terracotta Silk"></span>
+              <span class="swatch-dot" style="background:#8D3B4D;" title="Velvet Berry"></span>
+              <span class="swatch-dot" style="background:#D0847E;" title="Blush Peony"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Feature 1: AI Face & Lip Analyzer -->
+    <section id="analyzer" class="section analyzer-section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">STEP 01 · FACE &amp; UNDERTONE ANALYSIS</p>
+          <h2>AI 五官臉孔與唇色分析室</h2>
+          <p class="section-desc">選擇上傳照片、開啟鏡頭即時偵測，或先用內建人像範例體驗完整分析與試色流程。</p>
+        </div>
+
+        <div class="analyzer-layout">
+          <!-- Left: Capture / Upload / Canvas Preview -->
+          <div class="studio-card capture-panel">
+            <div class="mode-tabs" role="tablist" aria-label="輸入模式">
+              <button type="button" class="mode-tab active" data-mode="upload">上傳照片</button>
+              <button type="button" class="mode-tab" data-mode="camera">鏡頭臉孔偵測</button>
+              <button type="button" class="mode-tab" data-mode="sample">試用範例人像</button>
+            </div>
+
+            <!-- Upload Panel -->
+            <div id="panel-upload" class="input-panel active">
+              <label for="photo-upload-input" class="upload-dropzone" id="upload-dropzone">
+                <span class="dropzone-icon">✦</span>
+                <strong>點擊選擇或拖曳個人正面五官照片</strong>
+                <span class="dropzone-hint">建議自然光正面照，無須濃妝；照片僅於本機瀏覽器端處理，不上傳伺服器</span>
+                <input type="file" id="photo-upload-input" accept="image/*" hidden />
+              </label>
+            </div>
+
+            <!-- Camera Panel -->
+            <div id="panel-camera" class="input-panel">
+              <div class="camera-box">
+                <video id="webcam-video" autoplay playsinline muted></video>
+                <div class="face-guide-overlay" aria-hidden="true">
+                  <div class="oval-guide"></div>
+                  <span>請將臉部對準框線中央</span>
+                </div>
+              </div>
+              <div class="camera-controls">
+                <button type="button" id="start-camera-btn" class="btn btn-outline">開啟攝影機</button>
+                <button type="button" id="capture-camera-btn" class="btn btn-primary" disabled>擷取臉孔並分析</button>
+                <button type="button" id="stop-camera-btn" class="btn btn-ghost" disabled>關閉鏡頭</button>
+              </div>
+            </div>
+
+            <!-- Sample Presets Panel -->
+            <div id="panel-sample" class="input-panel">
+              <p class="sample-intro">點選任一肌膚色調範例人像，立即體驗臉部偵測、四季色彩判讀與虛擬試唇：</p>
+              <div class="sample-grid">
+                <button type="button" class="sample-preset-btn" data-sample="warm-autumn">
+                  <span class="sample-tone-chip" style="background:#D9A886;"></span>
+                  <span>暖調自然肌</span>
+                  <small>Warm Autumn</small>
+                </button>
+                <button type="button" class="sample-preset-btn" data-sample="cool-summer">
+                  <span class="sample-tone-chip" style="background:#ECC7C2;"></span>
+                  <span>冷調粉白肌</span>
+                  <small>Cool Summer</small>
+                </button>
+                <button type="button" class="sample-preset-btn" data-sample="neutral-spring">
+                  <span class="sample-tone-chip" style="background:#E6BDA4;"></span>
+                  <span>中性透亮肌</span>
+                  <small>Neutral Spring</small>
+                </button>
+                <button type="button" class="sample-preset-btn" data-sample="deep-winter">
+                  <span class="sample-tone-chip" style="background:#B58063;"></span>
+                  <span>健康高對比肌</span>
+                  <small>Deep / Clear</small>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Analysis Canvas -->
+            <div class="canvas-stage" id="canvas-stage">
+              <canvas id="analysis-canvas" width="540" height="540"></canvas>
+              <div id="canvas-empty-state" class="canvas-empty-state">
+                <p>尚未載入人像畫面</p>
+                <span>請於上方選擇上傳照片、開啟鏡頭，或點選「試用範例人像」</span>
+              </div>
+              <div id="analysis-loading" class="analysis-loading" hidden>
+                <div class="spinner"></div>
+                <span id="analysis-loading-text">正在偵測五官特徵與膚色中…</span>
+              </div>
+            </div>
+
+            <!-- Virtual Try-on Controls -->
+            <div class="tryon-toolbar" id="tryon-toolbar">
+              <div class="tryon-active-shade">
+                <span id="tryon-swatch-preview" class="tryon-swatch-preview"></span>
+                <div>
+                  <strong id="tryon-shade-title">尚未選擇試色口紅</strong>
+                  <small id="tryon-shade-meta">分析完成後，點選右側推薦色號即可即時試唇</small>
+                </div>
+              </div>
+              <div class="tryon-sliders">
+                <label class="slider-label">
+                  <span>試色顯色度 <em id="opacity-value">58%</em></span>
+                  <input type="range" id="lip-opacity-range" min="15" max="90" value="58" />
+                </label>
+                <button type="button" id="toggle-before-after" class="btn btn-sm btn-outline" disabled>按住／切換原圖對比</button>
+              </div>
+            </div>
+
+            <div class="manual-adjust-bar" id="manual-adjust-bar" hidden>
+              <span>採樣點微調：</span>
+              <button type="button" class="btn-chip active" data-pick="none">一般預覽</button>
+              <button type="button" class="btn-chip" data-pick="cheek">點圖重選臉頰膚色</button>
+              <button type="button" class="btn-chip" data-pick="lip">點圖重選唇部位置</button>
+            </div>
+          </div>
+
+          <!-- Right: Diagnosis Report & Top Recommendations -->
+          <div class="studio-card diagnosis-panel">
+            <div class="diagnosis-header">
+              <span class="status-pill" id="detection-status-pill">等待分析人像</span>
+              <h3>個人色彩診斷報告</h3>
+            </div>
+
+            <div id="diagnosis-placeholder" class="diagnosis-placeholder">
+              <p>完成人像載入後，系統將顯示：</p>
+              <ul>
+                <li><strong>膚色冷暖調（Undertone）</strong>：冷調 Cool / 暖調 Warm / 中性 Neutral</li>
+                <li><strong>明度與對比度</strong>：計算最適合你的彩度與深淺範圍</li>
+                <li><strong>四季型個人色彩建議</strong>：春暖 / 夏柔 / 秋濃 / 冬淨</li>
+                <li><strong>TOP 4 命定口紅色號</strong>：含契合度分數與妝容搭配理由</li>
+              </ul>
+            </div>
+
+            <div id="diagnosis-result" class="diagnosis-result" hidden>
+              <div class="season-banner">
+                <div>
+                  <span class="season-label">你的個人色彩類型</span>
+                  <h4 id="result-season-title">—</h4>
+                </div>
+                <div class="sampled-colors">
+                  <div class="sampled-chip-box">
+                    <span id="sampled-skin-dot" class="sampled-dot"></span>
+                    <small>臉頰膚色</small>
+                  </div>
+                  <div class="sampled-chip-box">
+                    <span id="sampled-lip-dot" class="sampled-dot"></span>
+                    <small>原生唇色</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="trait-grid">
+                <div class="trait-box">
+                  <span class="trait-name">膚色基調</span>
+                  <strong id="result-undertone">—</strong>
+                </div>
+                <div class="trait-box">
+                  <span class="trait-name">膚色明度</span>
+                  <strong id="result-lightness">—</strong>
+                </div>
+                <div class="trait-box">
+                  <span class="trait-name">五官對比</span>
+                  <strong id="result-contrast">—</strong>
+                </div>
+                <div class="trait-box">
+                  <span class="trait-name">偵測引擎</span>
+                  <strong id="result-engine">—</strong>
+                </div>
+              </div>
+
+              <p id="result-summary-text" class="result-summary-text"></p>
+
+              <div class="top-recommendations">
+                <div class="subhead-row">
+                  <h4>專屬推薦 Top 4 命定色號</h4>
+                  <span class="hint-text">點擊卡片立即虛擬試唇</span>
+                </div>
+                <div id="recommended-list" class="recommended-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Feature 2: Curated Shade Catalog -->
+    <section id="catalog" class="section catalog-section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">STEP 02 · CURATED SHADE LIBRARY</p>
+          <h2>VELOURA 嚴選口紅色號圖鑑</h2>
+          <p class="section-desc">依膚色冷暖調與質地篩選，點擊任一色號即可於上方人像試色，或收藏進你的個人化妝包。</p>
+        </div>
+
+        <div class="catalog-controls">
+          <div class="filter-pills" id="undertone-filters">
+            <button type="button" class="filter-pill active" data-undertone="all">全部色號</button>
+            <button type="button" class="filter-pill" data-undertone="warm">暖調肌推薦</button>
+            <button type="button" class="filter-pill" data-undertone="cool">冷調肌推薦</button>
+            <button type="button" class="filter-pill" data-undertone="neutral">中性百搭</button>
+          </div>
+          <div class="catalog-search-row">
+            <select id="finish-filter" aria-label="篩選質地">
+              <option value="all">所有質地</option>
+              <option value="絲絨霧面">絲絨霧面 Velvet Matte</option>
+              <option value="水光鏡面">水光鏡面 Glossy Dew</option>
+              <option value="柔緞微光">柔緞微光 Satin Sheen</option>
+            </select>
+            <input type="search" id="shade-search-input" placeholder="搜尋色號名稱、品牌或關鍵字…" />
+          </div>
+        </div>
+
+        <div id="catalog-grid" class="catalog-grid"></div>
+      </div>
+    </section>
+
+    <!-- Core Feature 3: CRUD Shade Studio Admin (Bonus Data Management) -->
+    <section id="studio-admin" class="section admin-section">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <p class="eyebrow">STEP 03 · DATA MANAGEMENT STUDIO</p>
+            <h2>色號資料庫管理室</h2>
+            <p class="section-desc">可現場示範新增、編輯或刪除口紅色號；變更將即時保存於瀏覽器並同步更新上方圖鑑與 AI 推薦結果。</p>
+          </div>
+          <div class="admin-actions">
+            <button type="button" id="reset-shades-btn" class="btn btn-outline">還原預設色號庫</button>
+            <button type="button" id="open-add-shade-btn" class="btn btn-primary">＋ 新增口紅色號</button>
+          </div>
+        </div>
+
+        <!-- Inline Add / Edit Form Drawer -->
+        <form id="shade-form-card" class="studio-card shade-form-card" hidden>
+          <div class="form-head">
+            <h3 id="shade-form-title">新增口紅色號</h3>
+            <button type="button" id="close-form-btn" class="btn btn-ghost">取消</button>
+          </div>
+          <input type="hidden" id="form-shade-id" />
+          <div class="form-grid">
+            <label>
+              <span>品牌 / 系列</span>
+              <input type="text" id="form-brand" required placeholder="例如：VELOURA Atelier" />
+            </label>
+            <label>
+              <span>色號代碼與名稱</span>
+              <input type="text" id="form-name" required placeholder="例如：#204 焦糖肉桂 Cinnamon Suede" />
+            </label>
+            <label>
+              <span>HEX 色碼（可點色塊選色）</span>
+              <div class="color-input-row">
+                <input type="color" id="form-color-picker" value="#A64B4B" />
+                <input type="text" id="form-hex" required pattern="^#[0-9A-Fa-f]{6}$" value="#A64B4B" placeholder="#A64B4B" />
+              </div>
+            </label>
+            <label>
+              <span>質地</span>
+              <select id="form-finish">
+                <option value="絲絨霧面">絲絨霧面</option>
+                <option value="水光鏡面">水光鏡面</option>
+                <option value="柔緞微光">柔緞微光</option>
+              </select>
+            </label>
+            <label>
+              <span>最適合膚色基調</span>
+              <select id="form-undertone">
+                <option value="warm">暖調 Warm</option>
+                <option value="cool">冷調 Cool</option>
+                <option value="neutral">中性 Neutral</option>
+              </select>
+            </label>
+            <label>
+              <span>四季色彩分類</span>
+              <select id="form-season">
+                <option value="春暖型">春暖型 Spring</option>
+                <option value="夏柔型">夏柔型 Summer</option>
+                <option value="秋濃型">秋濃型 Autumn</option>
+                <option value="冬淨型">冬淨型 Winter</option>
+              </select>
+            </label>
+            <label>
+              <span>建議售價 (NT$)</span>
+              <input type="number" id="form-price" min="100" step="10" value="980" required />
+            </label>
+            <label>
+              <span>推薦場合標籤</span>
+              <input type="text" id="form-occasion" placeholder="例如：日常通勤、約會氣質" />
+            </label>
+          </div>
+          <label class="full-width-field">
+            <span>色彩與妝容搭配說明</span>
+            <textarea id="form-description" rows="2" placeholder="簡述這個色號的調色特色、顯白效果與適合人群…"></textarea>
+          </label>
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary" id="save-shade-btn">儲存色號資料</button>
+          </div>
+        </form>
+
+        <div class="table-wrapper studio-card">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>色票</th>
+                <th>色號與品牌</th>
+                <th>質地</th>
+                <th>基調／四季</th>
+                <th>售價</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Color Theory Guide -->
+    <section id="color-guide" class="section guide-section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">COLOR SCIENCE &amp; DESIGN LOGIC</p>
+          <h2>我們如何分析你的五官與唇色？</h2>
+        </div>
+        <div class="theory-grid">
+          <article class="theory-card">
+            <span class="theory-num">01</span>
+            <h3>五官與膚色區塊採樣</h3>
+            <p>透過臉孔偵測定位雙頰受光面與唇部輪廓，避開陰影與背景干擾，擷取真實肌膚與原生唇色的 RGB 平均值。</p>
+          </article>
+          <article class="theory-card">
+            <span class="theory-num">02</span>
+            <h3>CIE L*a*b* 色彩空間換算</h3>
+            <p>將膚色轉換為更貼近人眼感知的 L*（明度）、a*（紅綠軸）與 b*（黃藍軸），客觀區分冷調、暖調或中性膚質。</p>
+          </article>
+          <article class="theory-card">
+            <span class="theory-num">03</span>
+            <h3>色差與氣色和諧評分</h3>
+            <p>結合個人明度與五官對比度，計算色號資料庫中每支口紅與你肌膚的協調度，挑出顯白又不突兀的命定色。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Favorites Bag Drawer -->
+  <aside id="bag-drawer" class="bag-drawer" hidden aria-label="我的化妝包">
+    <div class="bag-backdrop" id="bag-backdrop"></div>
+    <div class="bag-panel">
+      <div class="bag-header">
+        <h3>我的試色化妝包</h3>
+        <button type="button" id="close-bag-btn" class="btn btn-ghost">✕</button>
+      </div>
+      <div id="bag-items" class="bag-items"></div>
+    </div>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>VELOURA — Personal Lip Shade Atelier</strong>
+        <p>自然科學與人工智慧｜商業設計系 CD000B 第 9 組期末專題作品</p>
+      </div>
+      <p class="footer-note">所有照片與鏡頭畫面均僅於使用者瀏覽器端即時運算，不儲存或上傳個人隱私影像。</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
