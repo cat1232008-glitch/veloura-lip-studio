@@ -1,4 +1,3 @@
-import { DEFAULT_SHADES } from './shades-data.js';
 import {
   analyzeFaceFromCanvas,
   rankShadesForProfile,
@@ -6,11 +5,13 @@ import {
   createSamplePortraitDataUrl
 } from './face-analyzer.js';
 
-const STORAGE_SHADES_KEY = 'veloura_shades_v1';
 const STORAGE_BAG_KEY = 'veloura_bag_v1';
+const API_SHADES_URL = '/api/shades';
 
 const state = {
-  shades: loadShades(),
+  shades: [],
+  cloudConnected: false,
+  cloudError: null,
   bagIds: loadBag(),
   currentImage: null,
   currentAnalysis: null,
@@ -26,23 +27,6 @@ const state = {
   searchQuery: '',
   cameraStream: null
 };
-
-function loadShades() {
-  try {
-    const raw = localStorage.getItem(STORAGE_SHADES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {
-    console.warn(e);
-  }
-  return structuredClone(DEFAULT_SHADES);
-}
-
-function saveShades() {
-  localStorage.setItem(STORAGE_SHADES_KEY, JSON.stringify(state.shades));
-}
 
 function loadBag() {
   try {
@@ -502,6 +486,10 @@ function renderCatalog() {
   });
 
   catalogGrid.innerHTML = '';
+  if (!state.cloudConnected && state.cloudError) {
+    catalogGrid.innerHTML = `<p style="color:#8f2424; grid-column:1/-1;">無法讀取雲端色號資料庫：${escapeHtml(state.cloudError)}</p>`;
+    return;
+  }
   if (filtered.length === 0) {
     catalogGrid.innerHTML = '<p style="color:#6c5b5e;">找不到符合條件的口紅色號，請試著放寬篩選條件。</p>';
     return;
@@ -609,11 +597,63 @@ document.getElementById('bag-backdrop').addEventListener('click', () => {
   bagDrawer.hidden = true;
 });
 
-// Admin CRUD Operations
+// Admin Cloud CRUD Operations
 const shadeFormCard = document.getElementById('shade-form-card');
 const shadeFormTitle = document.getElementById('shade-form-title');
 const colorPicker = document.getElementById('form-color-picker');
 const hexInput = document.getElementById('form-hex');
+const cloudStatusBanner = document.getElementById('cloud-status-banner');
+const saveShadeBtn = document.getElementById('save-shade-btn');
+const refreshCloudBtn = document.getElementById('refresh-cloud-btn');
+const resetShadesBtn = document.getElementById('reset-shades-btn');
+
+function setCloudStatus(message, type = 'neutral') {
+  cloudStatusBanner.textContent = message;
+  cloudStatusBanner.classList.remove('is-ok', 'is-error');
+  if (type === 'ok') cloudStatusBanner.classList.add('is-ok');
+  if (type === 'error') cloudStatusBanner.classList.add('is-error');
+}
+
+async function apiRequest(url, options = {}) {
+  const res = await fetch(url, {
+    cache: 'no-store',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    throw new Error(data?.error || `雲端 API 回應錯誤（HTTP ${res.status}）`);
+  }
+  return data;
+}
+
+async function syncShadesFromCloud(statusMsg = null) {
+  setCloudStatus('正在從雲端資料庫同步最新色號…');
+  try {
+    const data = await apiRequest(API_SHADES_URL, { method: 'GET' });
+    state.shades = Array.isArray(data.shades) ? data.shades : [];
+    state.cloudConnected = true;
+    state.cloudError = null;
+    setCloudStatus(
+      statusMsg || `已連線雲端資料庫（Neon Postgres），目前共 ${state.shades.length} 筆共用色號。`,
+      'ok'
+    );
+    refreshAllViews();
+  } catch (err) {
+    state.cloudConnected = false;
+    state.cloudError = err.message;
+    setCloudStatus(`雲端資料庫連線失敗：${err.message}`, 'error');
+    refreshAllViews();
+  }
+}
 
 colorPicker.addEventListener('input', (e) => {
   hexInput.value = e.target.value.toUpperCase();
@@ -631,11 +671,26 @@ document.getElementById('close-form-btn').addEventListener('click', () => {
   shadeFormCard.hidden = true;
 });
 
-document.getElementById('reset-shades-btn').addEventListener('click', () => {
-  if (!confirm('確定要還原為預設的 12 支精選口紅色號嗎？（自訂修改將被重置）')) return;
-  state.shades = structuredClone(DEFAULT_SHADES);
-  saveShades();
-  refreshAllViews();
+refreshCloudBtn.addEventListener('click', () => {
+  syncShadesFromCloud();
+});
+
+resetShadesBtn.addEventListener('click', async () => {
+  if (!confirm('確定要將雲端資料庫還原為預設的 12 支精選口紅色號嗎？（所有裝置的自訂修改將被重置）')) return;
+  resetShadesBtn.disabled = true;
+  setCloudStatus('正在還原雲端預設色號庫…');
+  try {
+    const data = await apiRequest(`${API_SHADES_URL}?action=reset`, { method: 'DELETE' });
+    state.shades = Array.isArray(data.shades) ? data.shades : [];
+    state.cloudConnected = true;
+    state.cloudError = null;
+    setCloudStatus(`已還原雲端預設色號庫（共 ${state.shades.length} 筆）。`, 'ok');
+    refreshAllViews();
+  } catch (err) {
+    setCloudStatus(`還原失敗（未更動資料）：${err.message}`, 'error');
+  } finally {
+    resetShadesBtn.disabled = false;
+  }
 });
 
 function openShadeForm(shade = null) {
@@ -663,11 +718,11 @@ function openShadeForm(shade = null) {
   shadeFormCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-shadeFormCard.addEventListener('submit', (e) => {
+shadeFormCard.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('form-shade-id').value;
   const payload = {
-    id: id || `custom-${Date.now()}`,
+    id: id || undefined,
     brand: document.getElementById('form-brand').value.trim(),
     name: document.getElementById('form-name').value.trim(),
     hex: hexInput.value.trim().toUpperCase(),
@@ -679,19 +734,31 @@ shadeFormCard.addEventListener('submit', (e) => {
     description: document.getElementById('form-description').value.trim() || '精選推薦色號。'
   };
 
-  if (id) {
-    state.shades = state.shades.map((s) => (s.id === id ? payload : s));
-  } else {
-    state.shades.unshift(payload);
-  }
+  saveShadeBtn.disabled = true;
+  saveShadeBtn.textContent = '儲存至雲端中…';
 
-  saveShades();
-  shadeFormCard.hidden = true;
-  refreshAllViews();
+  try {
+    await apiRequest(API_SHADES_URL, {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(payload)
+    });
+    shadeFormCard.hidden = true;
+    await syncShadesFromCloud(id ? `已更新「${payload.name}」並同步至雲端資料庫。` : `已新增「${payload.name}」並同步至雲端資料庫。`);
+  } catch (err) {
+    setCloudStatus(`儲存至雲端失敗（未更動資料）：${err.message}`, 'error');
+  } finally {
+    saveShadeBtn.disabled = false;
+    saveShadeBtn.textContent = '儲存色號資料';
+  }
 });
 
 function renderAdminTable() {
   adminTableBody.innerHTML = '';
+  if (!state.cloudConnected && state.cloudError) {
+    adminTableBody.innerHTML = `<tr><td colspan="6" style="color:#8f2424;">雲端資料庫尚未就緒：${escapeHtml(state.cloudError)}</td></tr>`;
+    return;
+  }
+
   state.shades.forEach((shade) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -712,12 +779,19 @@ function renderAdminTable() {
     `;
 
     tr.querySelector('.edit-btn').addEventListener('click', () => openShadeForm(shade));
-    tr.querySelector('.delete-btn').addEventListener('click', () => {
-      if (!confirm(`確定要刪除「${shade.name}」嗎？`)) return;
-      state.shades = state.shades.filter((s) => s.id !== shade.id);
-      if (state.selectedShadeId === shade.id) state.selectedShadeId = null;
-      saveShades();
-      refreshAllViews();
+    tr.querySelector('.delete-btn').addEventListener('click', async () => {
+      if (!confirm(`確定要從雲端資料庫刪除「${shade.name}」嗎？`)) return;
+      const deleteBtn = tr.querySelector('.delete-btn');
+      deleteBtn.disabled = true;
+      try {
+        await apiRequest(`${API_SHADES_URL}?id=${encodeURIComponent(shade.id)}`, { method: 'DELETE' });
+        if (state.selectedShadeId === shade.id) state.selectedShadeId = null;
+        if (state.compareShadeBId === shade.id) state.compareShadeBId = null;
+        await syncShadesFromCloud(`已從雲端資料庫刪除「${shade.name}」。`);
+      } catch (err) {
+        deleteBtn.disabled = false;
+        setCloudStatus(`刪除失敗（未更動資料）：${err.message}`, 'error');
+      }
     });
 
     adminTableBody.appendChild(tr);
@@ -743,5 +817,5 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-// Initial render
-refreshAllViews();
+// Initial cloud load
+syncShadesFromCloud();

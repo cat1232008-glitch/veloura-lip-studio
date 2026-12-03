@@ -1400,6 +1400,29 @@ img {
   color: var(--ink-muted);
 }
 
+.cloud-status-banner {
+  margin-bottom: 1rem;
+  padding: 0.78rem 1.05rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+.cloud-status-banner.is-ok {
+  border-color: #c8dec9;
+  background: #eff7ef;
+  color: #25572c;
+}
+
+.cloud-status-banner.is-error {
+  border-color: #e2b2b2;
+  background: #fdeeee;
+  color: #8f2424;
+  font-weight: 500;
+}
+
 @media (max-width: 920px) {
   .hero-grid,
   .analyzer-layout,

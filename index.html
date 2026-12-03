@@ -325,15 +325,18 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="eyebrow">STEP 03 · DATA MANAGEMENT STUDIO</p>
-            <h2>色號資料庫管理室</h2>
-            <p class="section-desc">可現場示範新增、編輯或刪除口紅色號；變更將即時保存於瀏覽器並同步更新上方圖鑑與 AI 推薦結果。</p>
+            <p class="eyebrow">STEP 03 · CLOUD DATA MANAGEMENT STUDIO</p>
+            <h2>色號雲端資料庫管理室</h2>
+            <p class="section-desc">可現場示範新增、編輯或刪除口紅色號；資料即時儲存於雲端資料庫（Neon Postgres），跨瀏覽器與不同裝置重新整理皆同步。</p>
           </div>
           <div class="admin-actions">
+            <button type="button" id="refresh-cloud-btn" class="btn btn-outline">同步雲端資料</button>
             <button type="button" id="reset-shades-btn" class="btn btn-outline">還原預設色號庫</button>
             <button type="button" id="open-add-shade-btn" class="btn btn-primary">＋ 新增口紅色號</button>
           </div>
         </div>
+
+        <div id="cloud-status-banner" class="cloud-status-banner" role="status">正在連線雲端色號資料庫…</div>
 
         <!-- Inline Add / Edit Form Drawer -->
         <form id="shade-form-card" class="studio-card shade-form-card" hidden>
