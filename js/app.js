@@ -15,6 +15,9 @@ const state = {
   currentImage: null,
   currentAnalysis: null,
   selectedShadeId: null,
+  compareMode: false,
+  activeSlot: 'A', // 'A' | 'B'
+  compareShadeBId: null,
   lipOpacity: 0.58,
   showOriginal: false,
   pickMode: 'none', // 'none' | 'cheek' | 'lip'
@@ -74,6 +77,9 @@ const tryonMeta = document.getElementById('tryon-shade-meta');
 const opacityRange = document.getElementById('lip-opacity-range');
 const opacityValue = document.getElementById('opacity-value');
 const toggleBeforeAfterBtn = document.getElementById('toggle-before-after');
+const toggleCompareBtn = document.getElementById('toggle-compare-mode');
+const compareAbBar = document.getElementById('compare-ab-bar');
+const downloadCardBtn = document.getElementById('download-card-btn');
 
 const catalogGrid = document.getElementById('catalog-grid');
 const adminTableBody = document.getElementById('admin-table-body');
@@ -202,36 +208,68 @@ async function runAnalysis(options = {}) {
   if (ranked.length > 0 && (!state.selectedShadeId || !options.keepSelection)) {
     state.selectedShadeId = ranked[0].shade.id;
   }
+  if (ranked.length > 1 && (!state.compareShadeBId || !options.keepSelection)) {
+    state.compareShadeBId = ranked[1].shade.id;
+  }
 
   loadingOverlay.hidden = true;
   manualAdjustBar.hidden = false;
   toggleBeforeAfterBtn.disabled = false;
+  toggleCompareBtn.disabled = false;
+  downloadCardBtn.disabled = false;
 
   renderDiagnosisUI(analysis, ranked);
   redrawCanvas();
 }
 
+function assignShadeSelection(shadeId) {
+  state.showOriginal = false;
+  toggleBeforeAfterBtn.textContent = '切換原圖對比';
+  if (state.compareMode && state.activeSlot === 'B') {
+    state.compareShadeBId = shadeId;
+  } else {
+    state.selectedShadeId = shadeId;
+  }
+}
+
 function redrawCanvas() {
   if (!state.currentImage) return;
   const activeShade = state.shades.find((s) => s.id === state.selectedShadeId) || null;
+  const shadeB = state.compareMode
+    ? state.shades.find((s) => s.id === state.compareShadeBId) || null
+    : null;
+
   renderLipTryOn(
     ctx,
     state.currentImage,
     state.currentAnalysis,
     activeShade,
     state.lipOpacity,
-    state.showOriginal
+    state.showOriginal,
+    shadeB
   );
-  updateTryOnToolbar(activeShade);
+  updateTryOnToolbar(activeShade, shadeB);
 }
 
-function updateTryOnToolbar(shade) {
+function updateTryOnToolbar(shade, shadeB = null) {
   if (!shade) {
     tryonSwatch.style.background = '#f4ece5';
     tryonTitle.textContent = '尚未選擇試色口紅';
     tryonMeta.textContent = '分析完成後，點選右側推薦色號即可即時試唇';
     return;
   }
+
+  if (state.compareMode && shadeB) {
+    tryonSwatch.style.background = `linear-gradient(90deg, ${shade.hex} 50%, ${shadeB.hex} 50%)`;
+    tryonTitle.textContent = `A/B 雙色對比試色中`;
+    tryonMeta.textContent = `左唇 ${shade.name.split(' ')[0]} (${shade.hex}) vs 右唇 ${shadeB.name.split(' ')[0]} (${shadeB.hex})`;
+    document.getElementById('slot-a-dot').style.background = shade.hex;
+    document.getElementById('slot-a-name').textContent = shade.name;
+    document.getElementById('slot-b-dot').style.background = shadeB.hex;
+    document.getElementById('slot-b-name').textContent = shadeB.name;
+    return;
+  }
+
   tryonSwatch.style.background = shade.hex;
   tryonTitle.textContent = shade.name;
   tryonMeta.textContent = `${shade.brand} · ${shade.finish} · ${shade.hex}`;
@@ -251,11 +289,15 @@ function renderDiagnosisUI(analysis, ranked) {
   document.getElementById('result-contrast').textContent = analysis.contrastLabel;
   document.getElementById('result-engine').textContent = analysis.engineLabel;
   document.getElementById('result-summary-text').textContent = analysis.summary;
+  document.getElementById('result-lip-shape').textContent = analysis.lipShapeLabel;
+  document.getElementById('result-lip-tip').textContent = analysis.lipShapeTip;
 
   recommendedList.innerHTML = '';
   ranked.slice(0, 4).forEach(({ shade, matchScore, reason }) => {
+    const isSelected =
+      shade.id === state.selectedShadeId || (state.compareMode && shade.id === state.compareShadeBId);
     const card = document.createElement('div');
-    card.className = `rec-card ${shade.id === state.selectedShadeId ? 'selected' : ''}`;
+    card.className = `rec-card ${isSelected ? 'selected' : ''}`;
     card.innerHTML = `
       <span class="rec-swatch" style="background:${shade.hex};"></span>
       <div class="rec-body">
@@ -268,8 +310,7 @@ function renderDiagnosisUI(analysis, ranked) {
       </div>
     `;
     card.addEventListener('click', () => {
-      state.selectedShadeId = shade.id;
-      state.showOriginal = false;
+      assignShadeSelection(shade.id);
       redrawCanvas();
       renderDiagnosisUI(analysis, ranked);
     });
@@ -277,7 +318,7 @@ function renderDiagnosisUI(analysis, ranked) {
   });
 }
 
-// Try-on Sliders & Manual Sampling Pickers
+// Try-on Sliders & Compare / Export Controls
 opacityRange.addEventListener('input', (e) => {
   state.lipOpacity = Number(e.target.value) / 100;
   opacityValue.textContent = `${e.target.value}%`;
@@ -289,6 +330,117 @@ toggleBeforeAfterBtn.addEventListener('click', () => {
   toggleBeforeAfterBtn.textContent = state.showOriginal ? '顯示試唇後效果' : '切換原圖對比';
   redrawCanvas();
 });
+
+toggleCompareBtn.addEventListener('click', () => {
+  state.compareMode = !state.compareMode;
+  state.showOriginal = false;
+  compareAbBar.hidden = !state.compareMode;
+  toggleCompareBtn.textContent = state.compareMode ? '關閉雙色對比' : '雙色對比';
+  toggleCompareBtn.classList.toggle('btn-primary', state.compareMode);
+  toggleCompareBtn.classList.toggle('btn-outline', !state.compareMode);
+  if (state.compareMode && (!state.compareShadeBId || state.compareShadeBId === state.selectedShadeId)) {
+    const alt = state.shades.find((s) => s.id !== state.selectedShadeId);
+    if (alt) state.compareShadeBId = alt.id;
+  }
+  redrawCanvas();
+  if (state.currentAnalysis) {
+    renderDiagnosisUI(state.currentAnalysis, rankShadesForProfile(state.shades, state.currentAnalysis));
+  }
+});
+
+document.querySelectorAll('.ab-slot').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.activeSlot = btn.dataset.slot;
+    document.querySelectorAll('.ab-slot').forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+
+downloadCardBtn.addEventListener('click', exportDiagnosisCard);
+
+function exportDiagnosisCard() {
+  if (!state.currentAnalysis) return;
+  const shadeA = state.shades.find((s) => s.id === state.selectedShadeId);
+  const shadeB = state.compareMode ? state.shades.find((s) => s.id === state.compareShadeBId) : null;
+
+  const cardCanvas = document.createElement('canvas');
+  cardCanvas.width = 760;
+  cardCanvas.height = 960;
+  const c = cardCanvas.getContext('2d');
+
+  // Warm ivory editorial background
+  c.fillStyle = '#FAF6F2';
+  c.fillRect(0, 0, 760, 960);
+
+  c.strokeStyle = '#E7DBD3';
+  c.lineWidth = 2;
+  c.strokeRect(24, 24, 712, 912);
+
+  // Header
+  c.fillStyle = '#9E4747';
+  c.font = '600 14px "Noto Sans TC", sans-serif';
+  c.fillText('VELOURA · PERSONAL LIP SHADE ATELIER', 52, 68);
+  c.fillStyle = '#2B2124';
+  c.font = '700 28px "Noto Sans TC", sans-serif';
+  c.fillText(`你的命定色彩：${state.currentAnalysis.season}`, 52, 108);
+
+  // Draw current try-on portrait canvas
+  c.save();
+  c.beginPath();
+  c.roundRect(52, 134, 656, 520, 18);
+  c.clip();
+  c.drawImage(canvas, 52, 134, 656, 520);
+  c.restore();
+
+  // Diagnosis pills
+  c.fillStyle = '#F4ECE5';
+  c.beginPath();
+  c.roundRect(52, 676, 656, 86, 14);
+  c.fill();
+
+  c.fillStyle = '#6C5B5E';
+  c.font = '500 14px "Noto Sans TC", sans-serif';
+  c.fillText('膚色基調 / 明度', 76, 706);
+  c.fillText('五官對比 / 唇型', 400, 706);
+  c.fillStyle = '#2B2124';
+  c.font = '700 18px "Noto Sans TC", sans-serif';
+  c.fillText(`${state.currentAnalysis.undertoneLabel} · ${state.currentAnalysis.lightnessLabel}`, 76, 738);
+  c.fillText(`${state.currentAnalysis.contrastLabel} · ${state.currentAnalysis.lipShapeLabel}`, 400, 738);
+
+  // Selected shade(s)
+  const drawShadeRow = (label, shade, y) => {
+    if (!shade) return;
+    c.fillStyle = '#FFFFFF';
+    c.beginPath();
+    c.roundRect(52, y, 656, 64, 12);
+    c.fill();
+    c.strokeStyle = '#E7DBD3';
+    c.stroke();
+
+    c.fillStyle = shade.hex;
+    c.beginPath();
+    c.arc(90, y + 32, 18, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = '#2B2124';
+    c.font = '700 17px "Noto Sans TC", sans-serif';
+    c.fillText(`${label}${shade.name}`, 124, y + 29);
+    c.fillStyle = '#6C5B5E';
+    c.font = '400 13px "Noto Sans TC", sans-serif';
+    c.fillText(`${shade.brand} · ${shade.finish} · ${shade.hex}`, 124, y + 50);
+  };
+
+  if (shadeB) {
+    drawShadeRow('左唇 A｜', shadeA, 782);
+    drawShadeRow('右唇 B｜', shadeB, 858);
+  } else {
+    drawShadeRow('試擦色號｜', shadeA, 792);
+  }
+
+  const link = document.createElement('a');
+  link.download = 'veloura-lip-card.png';
+  link.href = cardCanvas.toDataURL('image/png');
+  link.click();
+}
 
 document.querySelectorAll('.btn-chip[data-pick]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -385,14 +537,16 @@ function renderCatalog() {
     `;
 
     card.querySelector('.try-on-btn').addEventListener('click', () => {
-      state.selectedShadeId = shade.id;
-      state.showOriginal = false;
+      assignShadeSelection(shade.id);
       if (!state.currentImage) {
         // Auto load default sample so user can immediately preview the shade
         const dataUrl = createSamplePortraitDataUrl(shade.undertone === 'cool' ? 'cool-summer' : 'warm-autumn');
         loadPortraitFromSrc(dataUrl);
       } else {
         redrawCanvas();
+        if (state.currentAnalysis) {
+          renderDiagnosisUI(state.currentAnalysis, rankShadesForProfile(state.shades, state.currentAnalysis));
+        }
       }
       document.getElementById('analyzer').scrollIntoView({ behavior: 'smooth' });
     });

@@ -254,6 +254,23 @@ export async function analyzeFaceFromCanvas(ctx, options = {}) {
     }
   }
 
+  // Compute lip aspect ratio from outer polygon for shape recommendation
+  const xs = outerLipPolygon.map((p) => p.x);
+  const ys = outerLipPolygon.map((p) => p.y);
+  const lipWidth = Math.max(1, Math.max(...xs) - Math.min(...xs));
+  const lipHeight = Math.max(1, Math.max(...ys) - Math.min(...ys));
+  const lipRatio = lipHeight / lipWidth;
+
+  let lipShapeLabel = '平衡標準唇型';
+  let lipShapeTip = '上下唇比例勻稱，絲絨霧面或水光鏡面皆能自然駕馭；可沿唇峰輕輕勾勒，讓輪廓更立體精緻。';
+  if (lipRatio < 0.28) {
+    lipShapeLabel = '精緻薄唇型';
+    lipShapeTip = '建議優先挑選「水光鏡面」或柔緞微光質地，上妝時可向外微暈染約 1mm 並加強下唇中央光澤，瞬間提升飽滿立體度。';
+  } else if (lipRatio > 0.37) {
+    lipShapeLabel = '豐潤立體唇型';
+    lipShapeTip = '雙唇原生存在感強，推薦「絲絨霧面」或由內往外漸層的暈染畫法，能讓焦點更高級耐看、不顯厚重。';
+  }
+
   return {
     skinRgb,
     skinHex: rgbToHex(skinRgb.r, skinRgb.g, skinRgb.b),
@@ -268,6 +285,8 @@ export async function analyzeFaceFromCanvas(ctx, options = {}) {
     contrastLabel,
     season,
     summary,
+    lipShapeLabel,
+    lipShapeTip,
     engineLabel,
     cheekPoint,
     lipCenter,
@@ -320,8 +339,67 @@ export function rankShadesForProfile(shades, profile) {
     .sort((a, b) => b.matchScore - a.matchScore);
 }
 
-// Draw virtual lipstick overlay onto canvas
-export function renderLipTryOn(ctx, sourceImage, analysis, shade, opacity = 0.58, showOriginal = false) {
+function paintLipShade(ctx, analysis, shade, opacity, clipRect = null) {
+  if (!shade || !analysis.outerLipPolygon || analysis.outerLipPolygon.length < 3) return;
+  ctx.save();
+
+  if (clipRect) {
+    ctx.beginPath();
+    ctx.rect(clipRect.x, clipRect.y, clipRect.w, clipRect.h);
+    ctx.clip();
+  }
+
+  // Soft feathered lip path
+  ctx.beginPath();
+  analysis.outerLipPolygon.forEach((pt, idx) => {
+    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.closePath();
+
+  // Subtract inner mouth gap if detected
+  if (analysis.innerLipPolygon?.length >= 3) {
+    ctx.moveTo(analysis.innerLipPolygon[0].x, analysis.innerLipPolygon[0].y);
+    for (let i = analysis.innerLipPolygon.length - 1; i >= 0; i--) {
+      ctx.lineTo(analysis.innerLipPolygon[i].x, analysis.innerLipPolygon[i].y);
+    }
+    ctx.closePath();
+  }
+
+  ctx.filter = 'blur(2.5px)';
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = opacity * 0.85;
+  ctx.fillStyle = shade.hex;
+  ctx.fill('evenodd');
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = opacity * 0.48;
+  ctx.fillStyle = shade.hex;
+  ctx.fill('evenodd');
+
+  // Glossy highlight for glossy shades
+  if (shade.finish === '水光鏡面') {
+    ctx.filter = 'blur(1.5px)';
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(analysis.lipCenter.x, analysis.lipCenter.y + 8, 16, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// Draw virtual lipstick overlay onto canvas (supports single shade or A/B split compare)
+export function renderLipTryOn(
+  ctx,
+  sourceImage,
+  analysis,
+  shade,
+  opacity = 0.58,
+  showOriginal = false,
+  compareShadeB = null
+) {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   ctx.clearRect(0, 0, w, h);
@@ -348,48 +426,45 @@ export function renderLipTryOn(ctx, sourceImage, analysis, shade, opacity = 0.58
 
   if (!analysis) return;
 
-  if (!showOriginal && shade && analysis.outerLipPolygon?.length >= 3) {
-    ctx.save();
+  if (!showOriginal && shade) {
+    if (compareShadeB) {
+      const splitX = analysis.lipCenter.x;
+      paintLipShade(ctx, analysis, shade, opacity, { x: 0, y: 0, w: splitX, h });
+      paintLipShade(ctx, analysis, compareShadeB, opacity, { x: splitX, y: 0, w: w - splitX, h });
 
-    // Soft feathered lip path
-    ctx.beginPath();
-    analysis.outerLipPolygon.forEach((pt, idx) => {
-      if (idx === 0) ctx.moveTo(pt.x, pt.y);
-      else ctx.lineTo(pt.x, pt.y);
-    });
-    ctx.closePath();
-
-    // Subtract inner mouth gap if detected
-    if (analysis.innerLipPolygon?.length >= 3) {
-      ctx.moveTo(analysis.innerLipPolygon[0].x, analysis.innerLipPolygon[0].y);
-      for (let i = analysis.innerLipPolygon.length - 1; i >= 0; i--) {
-        ctx.lineTo(analysis.innerLipPolygon[i].x, analysis.innerLipPolygon[i].y);
-      }
-      ctx.closePath();
-    }
-
-    ctx.filter = 'blur(2.5px)';
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.globalAlpha = opacity * 0.85;
-    ctx.fillStyle = shade.hex;
-    ctx.fill('evenodd');
-
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = opacity * 0.48;
-    ctx.fillStyle = shade.hex;
-    ctx.fill('evenodd');
-
-    // Glossy highlight for glossy shades
-    if (shade.finish === '水光鏡面') {
-      ctx.filter = 'blur(1.5px)';
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = '#FFFFFF';
+      // Crisp split-compare divider & subtle corner tags
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(analysis.lipCenter.x, analysis.lipCenter.y + 8, 16, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+      ctx.moveTo(splitX, analysis.lipCenter.y - 38);
+      ctx.lineTo(splitX, analysis.lipCenter.y + 42);
+      ctx.stroke();
 
-    ctx.restore();
+      ctx.setLineDash([]);
+      ctx.font = '600 12px "Noto Sans TC", sans-serif';
+      const drawBadge = (label, color, x, align) => {
+        ctx.fillStyle = 'rgba(43,33,36,0.78)';
+        const padX = 10;
+        const textW = ctx.measureText(label).width + 26;
+        const boxX = align === 'left' ? x : x - textW;
+        ctx.beginPath();
+        ctx.roundRect(boxX, h - 38, textW, 24, 12);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(boxX + 12, h - 26, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(label, boxX + padX + 12, h - 22);
+      };
+      drawBadge(`A ${shade.name.split(' ')[0]}`, shade.hex, 14, 'left');
+      drawBadge(`B ${compareShadeB.name.split(' ')[0]}`, compareShadeB.hex, w - 14, 'right');
+      ctx.restore();
+    } else {
+      paintLipShade(ctx, analysis, shade, opacity);
+    }
   }
 
   // Subtle sampling indicators so user understands where AI measured

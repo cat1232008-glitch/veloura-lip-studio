@@ -176,17 +176,31 @@
             <div class="tryon-toolbar" id="tryon-toolbar">
               <div class="tryon-active-shade">
                 <span id="tryon-swatch-preview" class="tryon-swatch-preview"></span>
-                <div>
+                <div class="tryon-shade-text">
                   <strong id="tryon-shade-title">尚未選擇試色口紅</strong>
                   <small id="tryon-shade-meta">分析完成後，點選右側推薦色號即可即時試唇</small>
                 </div>
+              </div>
+              <div id="compare-ab-bar" class="compare-ab-bar" hidden>
+                <button type="button" class="ab-slot active" data-slot="A">
+                  <span id="slot-a-dot" class="slot-dot"></span>
+                  <span>左唇 A：<em id="slot-a-name">未選</em></span>
+                </button>
+                <button type="button" class="ab-slot" data-slot="B">
+                  <span id="slot-b-dot" class="slot-dot"></span>
+                  <span>右唇 B：<em id="slot-b-name">未選</em></span>
+                </button>
               </div>
               <div class="tryon-sliders">
                 <label class="slider-label">
                   <span>試色顯色度 <em id="opacity-value">58%</em></span>
                   <input type="range" id="lip-opacity-range" min="15" max="90" value="58" />
                 </label>
-                <button type="button" id="toggle-before-after" class="btn btn-sm btn-outline" disabled>按住／切換原圖對比</button>
+                <div class="tryon-btn-group">
+                  <button type="button" id="toggle-compare-mode" class="btn btn-sm btn-outline" disabled>雙色對比</button>
+                  <button type="button" id="toggle-before-after" class="btn btn-sm btn-outline" disabled>切換原圖對比</button>
+                  <button type="button" id="download-card-btn" class="btn btn-sm btn-primary" disabled>下載試色卡</button>
+                </div>
               </div>
             </div>
 
@@ -253,6 +267,14 @@
               </div>
 
               <p id="result-summary-text" class="result-summary-text"></p>
+
+              <div class="lip-shape-card" id="lip-shape-card">
+                <div class="lip-shape-head">
+                  <span class="lip-shape-badge">唇型比例分析</span>
+                  <strong id="result-lip-shape">—</strong>
+                </div>
+                <p id="result-lip-tip" class="lip-shape-tip"></p>
+              </div>
 
               <div class="top-recommendations">
                 <div class="subhead-row">
