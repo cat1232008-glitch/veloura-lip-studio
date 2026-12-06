@@ -23,8 +23,10 @@ const state = {
   showOriginal: false,
   pickMode: 'none', // 'none' | 'cheek' | 'lip'
   undertoneFilter: 'all',
+  occasionFilter: 'all',
   finishFilter: 'all',
   searchQuery: '',
+  adminEditMode: false,
   cameraStream: null
 };
 
@@ -273,6 +275,7 @@ function renderDiagnosisUI(analysis, ranked) {
   document.getElementById('result-contrast').textContent = analysis.contrastLabel;
   document.getElementById('result-engine').textContent = analysis.engineLabel;
   document.getElementById('result-summary-text').textContent = analysis.summary;
+  document.getElementById('result-plain-guide').textContent = analysis.plainGuide || '';
   document.getElementById('result-lip-shape').textContent = analysis.lipShapeLabel;
   document.getElementById('result-lip-tip').textContent = analysis.lipShapeTip;
 
@@ -426,10 +429,26 @@ function exportDiagnosisCard() {
   link.click();
 }
 
+const pickGuideHint = document.getElementById('pick-guide-hint');
+
+function setPickMode(mode) {
+  state.pickMode = mode;
+  document.querySelectorAll('.btn-chip[data-pick]').forEach((b) => b.classList.toggle('active', b.dataset.pick === mode));
+  if (mode === 'cheek') {
+    pickGuideHint.hidden = false;
+    pickGuideHint.textContent = '請直接點擊上方照片中「受光均勻的臉頰區域」以重新採樣膚色，點完會自動切回一般預覽。';
+  } else if (mode === 'lip') {
+    pickGuideHint.hidden = false;
+    pickGuideHint.textContent = '請直接點擊上方照片的「嘴唇中央」以重新定位試色位置，點完會自動切回一般預覽。';
+  } else {
+    pickGuideHint.hidden = true;
+    pickGuideHint.textContent = '';
+  }
+}
+
 document.querySelectorAll('.btn-chip[data-pick]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    state.pickMode = btn.dataset.pick;
-    document.querySelectorAll('.btn-chip[data-pick]').forEach((b) => b.classList.toggle('active', b === btn));
+    setPickMode(btn.dataset.pick);
   });
 });
 
@@ -446,14 +465,23 @@ canvas.addEventListener('click', async (e) => {
     manualLip: state.pickMode === 'lip' ? { x, y } : state.currentAnalysis?.lipCenter
   };
 
+  setPickMode('none');
   await runAnalysis(options);
 });
 
 // Catalog Filtering & Rendering
-document.querySelectorAll('.filter-pill').forEach((btn) => {
+document.querySelectorAll('#undertone-filters .filter-pill').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.undertoneFilter = btn.dataset.undertone;
-    document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#undertone-filters .filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+    renderCatalog();
+  });
+});
+
+document.querySelectorAll('#occasion-filters .occasion-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.occasionFilter = btn.dataset.occasion;
+    document.querySelectorAll('#occasion-filters .occasion-pill').forEach((b) => b.classList.toggle('active', b === btn));
     renderCatalog();
   });
 });
@@ -477,6 +505,11 @@ function undertoneLabel(u) {
 function renderCatalog() {
   const filtered = state.shades.filter((s) => {
     if (state.undertoneFilter !== 'all' && s.undertone !== state.undertoneFilter) return false;
+    if (state.occasionFilter !== 'all') {
+      const occ = String(s.occasion || '');
+      const keys = state.occasionFilter.split('|');
+      if (!keys.some((k) => occ.includes(k))) return false;
+    }
     if (state.finishFilter !== 'all' && s.finish !== state.finishFilter) return false;
     if (state.searchQuery) {
       const hay = `${s.name} ${s.brand} ${s.description} ${s.occasion}`.toLowerCase();
@@ -671,6 +704,30 @@ document.getElementById('close-form-btn').addEventListener('click', () => {
   shadeFormCard.hidden = true;
 });
 
+const toggleAdminModeBtn = document.getElementById('toggle-admin-mode-btn');
+
+function updateAdminModeUI() {
+  document.querySelectorAll('.admin-only-ctrl').forEach((el) => {
+    el.hidden = !state.adminEditMode;
+  });
+  if (!state.adminEditMode) {
+    shadeFormCard.hidden = true;
+    toggleAdminModeBtn.textContent = '開啟管理員編輯模式';
+    toggleAdminModeBtn.classList.remove('btn-primary');
+    toggleAdminModeBtn.classList.add('btn-outline');
+  } else {
+    toggleAdminModeBtn.textContent = '結束管理模式（返回唯讀）';
+    toggleAdminModeBtn.classList.remove('btn-outline');
+    toggleAdminModeBtn.classList.add('btn-primary');
+  }
+  renderAdminTable();
+}
+
+toggleAdminModeBtn.addEventListener('click', () => {
+  state.adminEditMode = !state.adminEditMode;
+  updateAdminModeUI();
+});
+
 refreshCloudBtn.addEventListener('click', () => {
   syncShadesFromCloud();
 });
@@ -755,7 +812,7 @@ shadeFormCard.addEventListener('submit', async (e) => {
 function renderAdminTable() {
   adminTableBody.innerHTML = '';
   if (!state.cloudConnected && state.cloudError) {
-    adminTableBody.innerHTML = `<tr><td colspan="6" style="color:#8f2424;">雲端資料庫尚未就緒：${escapeHtml(state.cloudError)}</td></tr>`;
+    adminTableBody.innerHTML = `<tr><td colspan="${state.adminEditMode ? 6 : 5}" style="color:#8f2424;">雲端資料庫尚未就緒：${escapeHtml(state.cloudError)}</td></tr>`;
     return;
   }
 
@@ -770,29 +827,35 @@ function renderAdminTable() {
       <td>${escapeHtml(shade.finish)}</td>
       <td>${undertoneLabel(shade.undertone)} / ${escapeHtml(shade.season)}</td>
       <td>NT$ ${Number(shade.price).toLocaleString()}</td>
-      <td>
+      ${
+        state.adminEditMode
+          ? `<td>
         <div class="table-actions">
           <button type="button" class="btn btn-sm btn-outline edit-btn">編輯</button>
           <button type="button" class="btn btn-sm btn-ghost delete-btn">刪除</button>
         </div>
-      </td>
+      </td>`
+          : ''
+      }
     `;
 
-    tr.querySelector('.edit-btn').addEventListener('click', () => openShadeForm(shade));
-    tr.querySelector('.delete-btn').addEventListener('click', async () => {
-      if (!confirm(`確定要從雲端資料庫刪除「${shade.name}」嗎？`)) return;
-      const deleteBtn = tr.querySelector('.delete-btn');
-      deleteBtn.disabled = true;
-      try {
-        await apiRequest(`${API_SHADES_URL}?id=${encodeURIComponent(shade.id)}`, { method: 'DELETE' });
-        if (state.selectedShadeId === shade.id) state.selectedShadeId = null;
-        if (state.compareShadeBId === shade.id) state.compareShadeBId = null;
-        await syncShadesFromCloud(`已從雲端資料庫刪除「${shade.name}」。`);
-      } catch (err) {
-        deleteBtn.disabled = false;
-        setCloudStatus(`刪除失敗（未更動資料）：${err.message}`, 'error');
-      }
-    });
+    if (state.adminEditMode) {
+      tr.querySelector('.edit-btn').addEventListener('click', () => openShadeForm(shade));
+      tr.querySelector('.delete-btn').addEventListener('click', async () => {
+        if (!confirm(`確定要從雲端資料庫刪除「${shade.name}」嗎？`)) return;
+        const deleteBtn = tr.querySelector('.delete-btn');
+        deleteBtn.disabled = true;
+        try {
+          await apiRequest(`${API_SHADES_URL}?id=${encodeURIComponent(shade.id)}`, { method: 'DELETE' });
+          if (state.selectedShadeId === shade.id) state.selectedShadeId = null;
+          if (state.compareShadeBId === shade.id) state.compareShadeBId = null;
+          await syncShadesFromCloud(`已從雲端資料庫刪除「${shade.name}」。`);
+        } catch (err) {
+          deleteBtn.disabled = false;
+          setCloudStatus(`刪除失敗（未更動資料）：${err.message}`, 'error');
+        }
+      });
+    }
 
     adminTableBody.appendChild(tr);
   });

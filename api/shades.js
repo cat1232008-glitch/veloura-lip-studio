@@ -53,6 +53,23 @@ async function ensureSchemaAndSeed(sql) {
       ON CONFLICT (key) DO NOTHING
     `;
   }
+
+  const caramelMeta = await sql`SELECT value FROM veloura_meta WHERE key = 'added_caramel_118' LIMIT 1`;
+  if (caramelMeta.length === 0) {
+    const caramel = DEFAULT_SHADES.find((s) => s.id === 'veloura-118');
+    if (caramel) {
+      await sql`
+        INSERT INTO veloura_shades (id, brand, name, hex, finish, undertone, season, price, occasion, description, sort_order)
+        VALUES (${caramel.id}, ${caramel.brand}, ${caramel.name}, ${caramel.hex}, ${caramel.finish}, ${caramel.undertone}, ${caramel.season}, ${caramel.price}, ${caramel.occasion}, ${caramel.description}, 13)
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
+    await sql`
+      INSERT INTO veloura_meta (key, value)
+      VALUES ('added_caramel_118', 'true')
+      ON CONFLICT (key) DO NOTHING
+    `;
+  }
 }
 
 async function listShades(sql) {

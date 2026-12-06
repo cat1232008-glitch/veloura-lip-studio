@@ -142,6 +142,18 @@ const DEFAULT_SHADES = [
     price: 920,
     occasion: '日常百搭・補妝首選',
     description: '介於紅棕與玫瑰之間的透明茶色，幾乎不挑膚色與場合，淡塗即可提振精神。'
+  },
+  {
+    id: 'veloura-118',
+    brand: 'VELOURA Satin',
+    name: '#118 焦糖海鹽 Salted Caramel',
+    hex: '#B56248',
+    finish: '柔緞微光',
+    undertone: 'warm',
+    season: '秋濃型',
+    price: 980,
+    occasion: '日常通勤・秋冬約會',
+    description: '揉合微暖紅茶底與烤焦糖奶茶調的低飽和色彩，如海鹽奶油般溫柔顯白，黃皮與自然肌素顏擦也很有氣質。'
   }
 ];
 

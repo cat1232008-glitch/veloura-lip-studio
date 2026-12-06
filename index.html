@@ -111,9 +111,14 @@
               <label for="photo-upload-input" class="upload-dropzone" id="upload-dropzone">
                 <span class="dropzone-icon">✦</span>
                 <strong>點擊選擇或拖曳個人正面五官照片</strong>
-                <span class="dropzone-hint">建議自然光正面照，無須濃妝；照片僅於本機瀏覽器端處理，不上傳伺服器</span>
+                <span class="dropzone-hint">照片僅於本機瀏覽器端即時運算，不上傳伺服器</span>
                 <input type="file" id="photo-upload-input" accept="image/*" hidden />
               </label>
+              <div class="photo-tips-row" aria-label="拍照準確度小提醒">
+                <span>① 面向窗邊自然光</span>
+                <span>② 關閉美肌濾鏡</span>
+                <span>③ 露臉無口罩墨鏡</span>
+              </div>
             </div>
 
             <!-- Camera Panel -->
@@ -129,6 +134,10 @@
                 <button type="button" id="start-camera-btn" class="btn btn-outline">開啟攝影機</button>
                 <button type="button" id="capture-camera-btn" class="btn btn-primary" disabled>擷取臉孔並分析</button>
                 <button type="button" id="stop-camera-btn" class="btn btn-ghost" disabled>關閉鏡頭</button>
+              </div>
+              <div class="photo-tips-row" aria-label="鏡頭拍照小提醒">
+                <span>① 面向自然光更準確</span>
+                <span>② 拿掉眼鏡與口罩</span>
               </div>
             </div>
 
@@ -210,6 +219,7 @@
               <button type="button" class="btn-chip" data-pick="cheek">點圖重選臉頰膚色</button>
               <button type="button" class="btn-chip" data-pick="lip">點圖重選唇部位置</button>
             </div>
+            <div id="pick-guide-hint" class="pick-guide-hint" hidden></div>
           </div>
 
           <!-- Right: Diagnosis Report & Top Recommendations -->
@@ -268,6 +278,11 @@
 
               <p id="result-summary-text" class="result-summary-text"></p>
 
+              <div class="season-guide-pill" id="season-guide-pill">
+                <span class="lip-shape-badge">白話選色＆妝容搭配</span>
+                <p id="result-plain-guide" class="lip-shape-tip"></p>
+              </div>
+
               <div class="lip-shape-card" id="lip-shape-card">
                 <div class="lip-shape-head">
                   <span class="lip-shape-badge">唇型比例分析</span>
@@ -299,11 +314,21 @@
         </div>
 
         <div class="catalog-controls">
-          <div class="filter-pills" id="undertone-filters">
-            <button type="button" class="filter-pill active" data-undertone="all">全部色號</button>
-            <button type="button" class="filter-pill" data-undertone="warm">暖調肌推薦</button>
-            <button type="button" class="filter-pill" data-undertone="cool">冷調肌推薦</button>
-            <button type="button" class="filter-pill" data-undertone="neutral">中性百搭</button>
+          <div class="filter-groups">
+            <div class="filter-pills" id="undertone-filters">
+              <button type="button" class="filter-pill active" data-undertone="all">全部膚色</button>
+              <button type="button" class="filter-pill" data-undertone="warm">暖調肌推薦</button>
+              <button type="button" class="filter-pill" data-undertone="cool">冷調肌推薦</button>
+              <button type="button" class="filter-pill" data-undertone="neutral">中性百搭</button>
+            </div>
+            <div class="filter-pills occasion-pills" id="occasion-filters" aria-label="生活場合快選">
+              <span class="filter-group-label">場合快選：</span>
+              <button type="button" class="filter-pill occasion-pill active" data-occasion="all">全部場合</button>
+              <button type="button" class="filter-pill occasion-pill" data-occasion="日常|素顏">偽素顏／日常</button>
+              <button type="button" class="filter-pill occasion-pill" data-occasion="通勤|上班|面試">上班／面試</button>
+              <button type="button" class="filter-pill occasion-pill" data-occasion="約會|拍照">約會氣質</button>
+              <button type="button" class="filter-pill occasion-pill" data-occasion="正式|晚宴|簡報|活動">重要場合顯氣場</button>
+            </div>
           </div>
           <div class="catalog-search-row">
             <select id="finish-filter" aria-label="篩選質地">
@@ -312,7 +337,7 @@
               <option value="水光鏡面">水光鏡面 Glossy Dew</option>
               <option value="柔緞微光">柔緞微光 Satin Sheen</option>
             </select>
-            <input type="search" id="shade-search-input" placeholder="搜尋色號名稱、品牌或關鍵字…" />
+            <input type="search" id="shade-search-input" placeholder="搜尋色號名稱（如：焦糖海鹽）…" />
           </div>
         </div>
 
@@ -330,9 +355,10 @@
             <p class="section-desc">可現場示範新增、編輯或刪除口紅色號；資料即時儲存於雲端資料庫（Neon Postgres），跨瀏覽器與不同裝置重新整理皆同步。</p>
           </div>
           <div class="admin-actions">
+            <button type="button" id="toggle-admin-mode-btn" class="btn btn-outline">開啟管理員編輯模式</button>
             <button type="button" id="refresh-cloud-btn" class="btn btn-outline">同步雲端資料</button>
-            <button type="button" id="reset-shades-btn" class="btn btn-outline">還原預設色號庫</button>
-            <button type="button" id="open-add-shade-btn" class="btn btn-primary">＋ 新增口紅色號</button>
+            <button type="button" id="reset-shades-btn" class="btn btn-outline admin-only-ctrl" hidden>還原預設色號庫</button>
+            <button type="button" id="open-add-shade-btn" class="btn btn-primary admin-only-ctrl" hidden>＋ 新增口紅色號</button>
           </div>
         </div>
 
@@ -413,7 +439,7 @@
                 <th>質地</th>
                 <th>基調／四季</th>
                 <th>售價</th>
-                <th>操作</th>
+                <th id="admin-actions-th" class="admin-only-ctrl" hidden>操作</th>
               </tr>
             </thead>
             <tbody id="admin-table-body"></tbody>

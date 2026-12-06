@@ -227,30 +227,37 @@ export async function analyzeFaceFromCanvas(ctx, options = {}) {
   // Determine Personal Color Season
   let season = '春暖型';
   let summary = '';
+  let plainGuide = '';
 
   if (undertone === 'warm') {
     if (lightnessLevel === 'fair' && contrastLevel !== 'high') {
       season = '春暖型';
       summary = '你的膚色帶有清透的暖黃基調與較高明度，蜜桃珊瑚、白桃烏龍等明亮水光色能讓你看起來格外有朝氣。';
+      plainGuide = '推薦色系：蜜桃奶茶、珊瑚橘粉｜建議避開：暗沉紫調｜妝容搭配：淺杏桃腮紅＋透明感眼妝';
     } else {
       season = '秋濃型';
-      summary = '你的膚色屬於溫暖沉穩的暖調肌，焦糖肉桂、烤杏仁與復古磚紅等帶暖棕底色的唇膏最能顯白提氣色。';
+      summary = '你的膚色屬於溫暖沉穩的暖調肌，焦糖海鹽、暖陽肉桂與復古磚紅等帶暖棕底色的唇膏最能顯白提氣色。';
+      plainGuide = '推薦色系：焦糖海鹽、暖磚紅、肉桂棕｜建議避開：螢光桃紅｜妝容搭配：暖大地眼影＋烤奶橘腮紅';
     }
   } else if (undertone === 'cool') {
     if (contrastLevel === 'high' || lightnessLevel === 'deep') {
       season = '冬淨型';
       summary = '你的膚色偏冷調且五官明暗對比鮮明，藍調覆盆子、冰釀櫻桃與酒紅等高顯色唇彩能襯托出高級五官立體度。';
+      plainGuide = '推薦色系：冷調櫻桃紅、莓果酒紅｜建議避開：偏黃土橘色｜妝容搭配：乾淨眼線＋清透莓果腮紅';
     } else {
       season = '夏柔型';
       summary = '你的膚色屬於柔美的冷調肌，帶有微紫粉的無花果色、煙燻玫瑰與茶凍水光色能柔和提亮而不顯突兀。';
+      plainGuide = '推薦色系：乾燥玫瑰、無花果粉、玫瑰茶｜建議避開：螢光亮橘色｜妝容搭配：粉藕色眼影＋柔霧粉腮紅';
     }
   } else {
     if (lightnessLevel === 'fair') {
       season = '夏柔型';
       summary = '你的中性膚色容錯率非常高！煙燻玫瑰、粉霧牡丹與茶凍玫瑰色都能自然融入原生唇色，打造不費力的精緻妝感。';
+      plainGuide = '推薦色系：乾燥玫瑰、牡丹粉、茶凍色｜建議避開：過深黑紫調｜妝容搭配：玫瑰大地盤＋裸粉腮紅';
     } else {
       season = '春暖型';
-      summary = '你擁有平衡的中性暖調肌膚，不論是氣質乾燥玫瑰或日常蜜桃裸色都非常襯膚，可依穿搭場合自由切換質地。';
+      summary = '你擁有平衡的中性暖調肌膚，不論是氣質乾燥玫瑰、焦糖海鹽或日常蜜桃裸色都非常襯膚，可依穿搭場合自由切換。';
+      plainGuide = '推薦色系：焦糖海鹽、煙燻玫瑰、白桃奶茶｜建議避開：過冷螢光粉｜妝容搭配：奶茶色眼影＋自然杏粉腮紅';
     }
   }
 
@@ -285,6 +292,7 @@ export async function analyzeFaceFromCanvas(ctx, options = {}) {
     contrastLabel,
     season,
     summary,
+    plainGuide,
     lipShapeLabel,
     lipShapeTip,
     engineLabel,
