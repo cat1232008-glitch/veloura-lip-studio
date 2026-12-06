@@ -129,10 +129,12 @@
                   <div class="oval-guide"></div>
                   <span>請將臉部對準框線中央</span>
                 </div>
+                <div id="camera-countdown" class="camera-countdown" hidden>3</div>
               </div>
               <div class="camera-controls">
                 <button type="button" id="start-camera-btn" class="btn btn-outline">開啟攝影機</button>
-                <button type="button" id="capture-camera-btn" class="btn btn-primary" disabled>擷取臉孔並分析</button>
+                <button type="button" id="capture-camera-btn" class="btn btn-primary" disabled>立即擷取分析</button>
+                <button type="button" id="countdown-camera-btn" class="btn btn-outline" disabled>3 秒倒數自拍</button>
                 <button type="button" id="stop-camera-btn" class="btn btn-ghost" disabled>關閉鏡頭</button>
               </div>
               <div class="photo-tips-row" aria-label="鏡頭拍照小提醒">
@@ -201,10 +203,17 @@
                 </button>
               </div>
               <div class="tryon-sliders">
-                <label class="slider-label">
-                  <span>試色顯色度 <em id="opacity-value">58%</em></span>
-                  <input type="range" id="lip-opacity-range" min="15" max="90" value="58" />
-                </label>
+                <div class="opacity-control-group">
+                  <label class="slider-label">
+                    <span>試色顯色度 <em id="opacity-value">60%</em></span>
+                    <input type="range" id="lip-opacity-range" min="15" max="90" value="60" />
+                  </label>
+                  <div class="opacity-presets" aria-label="快速妝感切換">
+                    <button type="button" class="btn-chip opacity-preset-btn" data-opacity="35">偽素顏薄擦</button>
+                    <button type="button" class="btn-chip opacity-preset-btn active" data-opacity="60">日常標準</button>
+                    <button type="button" class="btn-chip opacity-preset-btn" data-opacity="85">約會厚塗</button>
+                  </div>
+                </div>
                 <div class="tryon-btn-group">
                   <button type="button" id="toggle-compare-mode" class="btn btn-sm btn-outline" disabled>雙色對比</button>
                   <button type="button" id="toggle-before-after" class="btn btn-sm btn-outline" disabled>切換原圖對比</button>

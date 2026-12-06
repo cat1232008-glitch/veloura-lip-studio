@@ -19,7 +19,7 @@ const state = {
   compareMode: false,
   activeSlot: 'A', // 'A' | 'B'
   compareShadeBId: null,
-  lipOpacity: 0.58,
+  lipOpacity: 0.6,
   showOriginal: false,
   pickMode: 'none', // 'none' | 'cheek' | 'lip'
   undertoneFilter: 'all',
@@ -117,7 +117,10 @@ function handleImageFile(file) {
 const videoEl = document.getElementById('webcam-video');
 const startCamBtn = document.getElementById('start-camera-btn');
 const captureCamBtn = document.getElementById('capture-camera-btn');
+const countdownCamBtn = document.getElementById('countdown-camera-btn');
 const stopCamBtn = document.getElementById('stop-camera-btn');
+const countdownBadge = document.getElementById('camera-countdown');
+let countdownTimer = null;
 
 startCamBtn.addEventListener('click', async () => {
   try {
@@ -128,6 +131,7 @@ startCamBtn.addEventListener('click', async () => {
     state.cameraStream = stream;
     videoEl.srcObject = stream;
     captureCamBtn.disabled = false;
+    countdownCamBtn.disabled = false;
     stopCamBtn.disabled = false;
     startCamBtn.disabled = true;
   } catch (err) {
@@ -135,7 +139,7 @@ startCamBtn.addEventListener('click', async () => {
   }
 });
 
-captureCamBtn.addEventListener('click', () => {
+function captureCameraFrameAndAnalyze() {
   if (!videoEl.videoWidth) return;
   const snap = document.createElement('canvas');
   snap.width = videoEl.videoWidth;
@@ -145,18 +149,49 @@ captureCamBtn.addEventListener('click', () => {
   sCtx.translate(snap.width, 0);
   sCtx.scale(-1, 1);
   sCtx.drawImage(videoEl, 0, 0);
-  loadPortraitFromSrc(snap.toDataURL('image/png'));
+  const frameUrl = snap.toDataURL('image/png');
+  stopCamera();
+  loadPortraitFromSrc(frameUrl);
+}
+
+captureCamBtn.addEventListener('click', captureCameraFrameAndAnalyze);
+
+countdownCamBtn.addEventListener('click', () => {
+  if (!videoEl.videoWidth || countdownTimer) return;
+  let remaining = 3;
+  countdownBadge.textContent = String(remaining);
+  countdownBadge.hidden = false;
+  captureCamBtn.disabled = true;
+  countdownCamBtn.disabled = true;
+
+  countdownTimer = setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) {
+      countdownBadge.textContent = String(remaining);
+    } else {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      countdownBadge.hidden = true;
+      captureCameraFrameAndAnalyze();
+    }
+  }, 1000);
 });
 
 stopCamBtn.addEventListener('click', stopCamera);
 
 function stopCamera() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+  countdownBadge.hidden = true;
   if (state.cameraStream) {
     state.cameraStream.getTracks().forEach((t) => t.stop());
     state.cameraStream = null;
   }
   videoEl.srcObject = null;
   captureCamBtn.disabled = true;
+  countdownCamBtn.disabled = true;
   stopCamBtn.disabled = true;
   startCamBtn.disabled = false;
 }
@@ -306,10 +341,25 @@ function renderDiagnosisUI(analysis, ranked) {
 }
 
 // Try-on Sliders & Compare / Export Controls
-opacityRange.addEventListener('input', (e) => {
-  state.lipOpacity = Number(e.target.value) / 100;
-  opacityValue.textContent = `${e.target.value}%`;
+function applyLipOpacity(percent) {
+  const clamped = Math.min(90, Math.max(15, Number(percent) || 60));
+  state.lipOpacity = clamped / 100;
+  opacityRange.value = String(clamped);
+  opacityValue.textContent = `${clamped}%`;
+  document.querySelectorAll('.opacity-preset-btn').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.opacity) === clamped);
+  });
   redrawCanvas();
+}
+
+opacityRange.addEventListener('input', (e) => {
+  applyLipOpacity(e.target.value);
+});
+
+document.querySelectorAll('.opacity-preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyLipOpacity(btn.dataset.opacity);
+  });
 });
 
 toggleBeforeAfterBtn.addEventListener('click', () => {

@@ -1486,6 +1486,36 @@ img {
   display: none;
 }
 
+.camera-countdown[hidden] {
+  display: none;
+}
+
+.camera-countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(43, 33, 36, 0.42);
+  color: #ffffff;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 5rem;
+  font-weight: 700;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.opacity-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.opacity-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 @media (max-width: 920px) {
   .hero-grid,
   .analyzer-layout,
